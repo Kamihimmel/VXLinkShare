@@ -7,6 +7,8 @@ Discord, Telegram, and other chat apps — and it can strip tracking parameters 
 
 Everything runs locally in the browser. The extension does not send your links to a server.
 
+**Official website:** https://vxlinkhelper.yunlu18.net/index.html
+
 ## Supported sites
 
 | You copy a link from | Default enhanced preview domain | Notes |
