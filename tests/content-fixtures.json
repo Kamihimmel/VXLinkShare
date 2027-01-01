@@ -26,6 +26,32 @@
     ]
   },
   {
+    "name": "X localized detail and reply copy post permalinks, not media",
+    "fixture": "tests/fixtures/x-engagement.html",
+    "url": "https://x.com/alice/status/101",
+    "site": "x",
+    "buttonSelector": "[data-vxbtn]",
+    "scopeSelector": "article",
+    "expectedButtons": 2,
+    "expectedPreviousSiblingAriaLabelPattern": "^分享$",
+    "expectedCopies": ["https://vxtwitter.com/alice/status/101", "https://vxtwitter.com/bob/status/202"]
+  },
+  {
+    "name": "X simulated home feed scopes new and legacy controls to each post",
+    "fixture": "tests/fixtures/x-feed-actions.html",
+    "url": "https://x.com/home",
+    "site": "x",
+    "buttonSelector": "[data-vxbtn]",
+    "scopeSelector": "article",
+    "expectedButtons": 4,
+    "expectedCopies": [
+      "https://vxtwitter.com/nested/status/321",
+      "https://vxtwitter.com/first/status/123",
+      "https://vxtwitter.com/second/status/456",
+      "https://vxtwitter.com/third/status/789"
+    ]
+  },
+  {
     "name": "X logged-out status page injects VX button",
     "fixture": "tests/fixtures/x-logged-out-status.html",
     "url": "https://x.com/d0nut2x/status/2070449680123572700",

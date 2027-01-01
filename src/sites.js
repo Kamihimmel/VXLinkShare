@@ -34,13 +34,27 @@
         inject: (ctx) => {
             const tweetUrlFor = (article) => {
                 if (!article) return location.href;
-                for (const link of article.querySelectorAll('a[href*="/status/"]')) {
-                    const href = link.getAttribute("href");
-                    if (href && /\/status\/\d+/.test(href)) {
-                        return new URL(href, location.origin).href;
-                    }
-                }
                 const tweetId = article.getAttribute("data-tweet-id");
+                let timestampUrl, postUrl, mediaUrl;
+                for (const link of article.querySelectorAll('a[href*="/status/"]')) {
+                    if (link.closest("article") !== article) continue;
+                    let url;
+                    try { url = new URL(link.getAttribute("href"), location.origin); }
+                    catch { continue; }
+                    if (!/^https?:$/.test(url.protocol) || !/^(?:(?:www|mobile)\.)?(?:x|twitter)\.com$/.test(url.hostname)) continue;
+                    const match = url.pathname.match(/^(\/(?:\w+|i\/web)\/status\/\d+)(\/(?:photo|video)\/\d+)?\/?$/);
+                    if (!match) continue;
+                    if (tweetId && /^\d+$/.test(tweetId) && !match[1].endsWith(`/status/${tweetId}`)) continue;
+                    if (match[2]) {
+                        if (!mediaUrl) mediaUrl = new URL(match[1], url.origin).href;
+                        continue;
+                    }
+                    // Inline status links can precede the post's own timestamp.
+                    if (link.querySelector("time")) return url.href;
+                    if (!timestampUrl && link.getAttribute("data-base-ui-tooltip-trigger") != null) timestampUrl = url.href;
+                    if (!postUrl) postUrl = url.href;
+                }
+                if (timestampUrl || postUrl || mediaUrl) return timestampUrl || postUrl || mediaUrl;
                 if (tweetId && /^\d+$/.test(tweetId)) {
                     const pathMatch = location.pathname.match(/^\/([^/]+)\/status\//);
                     const handle = pathMatch ? pathMatch[1] : "i";
@@ -57,15 +71,14 @@
                 // inside that group makes bookmark and VX highlight together. Place VX
                 // after the whole action item instead: bookmark icon + count -> VX -> share.
                 const actionItem = anchor.closest("div.inline-flex");
-                if (actionItem && actionItem.parentElement) return actionItem;
+                if (actionItem && actionItem.parentElement && actionItem.closest("article") === anchor.closest("article")) return actionItem;
                 return anchor;
             };
 
             const addButton = (anchor) => {
                 const article = anchor.closest("article");
-                const scope = article || anchor.parentElement || document;
                 const insertionAnchor = insertionAnchorFor(anchor);
-                if (!insertionAnchor.parentElement || scope.querySelector("[data-vxbtn]")) return;
+                if (!insertionAnchor.parentElement) return;
                 const b = ctx.makeBtn(ctx.strings.btnVX, () => ctx.copyUrl(tweetUrlFor(article)));
                 b.setAttribute("data-vxbtn", "1");
                 // X/Twitter does not reliably expose its font stack through inheritance
@@ -75,13 +88,17 @@
                 insertionAnchor.insertAdjacentElement("afterend", b);
             };
 
-            // Logged-in X currently exposes a data-testid bookmark button. Logged-out
-            // permalink pages use only accessible-label buttons and place the share
-            // control at the end of the action row, so fall back to those selectors.
+            // New X localizes labels and hides the bookmark wrapper on narrow posts.
+            // Share stays in the action row; keep the legacy layout as a fallback.
             document.querySelectorAll("article").forEach((article) => {
-                const anchor = article.querySelector('button[data-testid="bookmark"]')
-                    || article.querySelector('button[aria-label="Bookmark" i]')
-                    || article.querySelector('button[aria-label="Share" i]');
+                const own = (selector) => Array.from(article.querySelectorAll(selector))
+                    .find((node) => node.closest("article") === article);
+                if (own("[data-vxbtn]")) return;
+                const anchor = own('[data-engagement-action="share"]')
+                    || own('[data-engagement-action="bookmark"]')
+                    || own('button[data-testid="bookmark"], button[data-testid="removeBookmark"]')
+                    || own('button[aria-label="Bookmark" i]')
+                    || own('button[aria-label="Share" i]');
                 if (anchor) addButton(anchor);
             });
 
